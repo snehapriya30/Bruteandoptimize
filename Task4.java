@@ -1,33 +1,41 @@
-import java.util.*;
+import java.sql.*;
+import java.util.Scanner;
 public class Task4 {
     public static void main(String[] args) {
+
         Scanner sc = new Scanner(System.in);
-        HashSet<Integer> students = new HashSet<>();
-        while (true) {
-            System.out.println("\n1.Register 2.Check 3.Cancel 4.Total 5.Display 6.Exit");
-            int ch = sc.nextInt();
-            if (ch == 1) {
-                System.out.print("Student ID: ");
-                System.out.println(students.add(sc.nextInt()) ?
-                        "Registered" : "Already Registered");
+
+        String url = "jdbc:mysql://localhost:3306/company_db";
+        String user = "root";
+        String password = "sneha955";
+
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(url, user, password);
+
+            System.out.println("Database Connected Successfully!");
+            System.out.print("Enter Employee ID: ");
+            int id = sc.nextInt();
+
+            System.out.print("Enter New Salary: ");
+            double salary = sc.nextDouble();
+            String sql = "UPDATE employees SET salary = ? WHERE employee_id = ?";
+
+            PreparedStatement ps = con.prepareStatement(sql);
+
+            ps.setDouble(1, salary);
+            ps.setInt(2, id);
+            int rows = ps.executeUpdate();
+            if (rows > 0) {
+                System.out.println("Employee Salary Updated Successfully!");
+            } else {
+                System.out.println("Employee ID Not Found! Update Failed.");
             }
-            else if (ch == 2 || ch == 3) {
-                System.out.print("Student ID: ");
-                int id = sc.nextInt();
-                if (ch == 2)
-                    System.out.println(students.contains(id) ? "Registered" : "Not Registered");
-                else
-                    System.out.println(students.remove(id) ? "Cancelled" : "Not Found");
-            }
-            else if (ch == 4) {
-                System.out.println("Total Participants: " + students.size());
-            }
-            else if (ch == 5) {
-                System.out.println(students);
-            }
-            else if (ch == 6) {
-                break;
-            }
+            ps.close();
+            con.close();
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
         }
     }
 }

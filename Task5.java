@@ -1,68 +1,83 @@
-import java.util.*;
 
-class Employee {
-    String name;
-    double salary;
+import java.sql.*;
+import java.util.Scanner;
 
-    Employee(String name, double salary) {
-        this.name = name;
-        this.salary = salary;
-    }
-
-    public String toString() {
-        return name + " " + salary;
-    }
-}
 public class Task5 {
-
-
     public static void main(String[] args) {
+
         Scanner sc = new Scanner(System.in);
-        HashMap<Integer, Employee> map = new HashMap<>();
 
-        while (true) {
-            System.out.println("\n1.Add 2.Search 3.Update 4.Delete 5.Salary Above 50000 6.Display 7.Exit");
-            int ch = sc.nextInt();
+        String url = "jdbc:mysql://localhost:3306/inventory_db";
+        String user = "root";
+        String password = "sneha955";
 
-            if (ch == 1) {
-                System.out.print("ID Name Salary: ");
-                int id = sc.nextInt();
-                String name = sc.next();
-                double salary = sc.nextDouble();
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(url, user, password);
 
-                if (map.containsKey(id))
-                    System.out.println("ID Already Exists");
-                else
-                    map.put(id, new Employee(name, salary));
-            }
-            else if (ch == 2) {
-                System.out.print("Enter ID: ");
-                System.out.println(map.get(sc.nextInt()));
-            }
-            else if (ch == 3) {
-                System.out.print("Enter ID and New Salary: ");
-                int id = sc.nextInt();
-                double salary = sc.nextDouble();
+            System.out.println("Database Connected Successfully!");
+            System.out.print("Enter Product ID to Delete: ");
+            int id = sc.nextInt();
+            String checkSql = "SELECT * FROM products WHERE product_id = ?";
 
-                if (map.containsKey(id))
-                    map.get(id).salary = salary;
-                else
-                    System.out.println("Not Found");
-            }
-            else if (ch == 4) {
-                System.out.print("Enter ID: ");
-                System.out.println(map.remove(sc.nextInt()));
-            }
-            else if (ch == 5 || ch == 6) {
-                for (Map.Entry<Integer, Employee> e : map.entrySet()) {
-                    if (ch == 6 || e.getValue().salary > 50000)
-                        System.out.println(e.getKey() + " " + e.getValue());
+            PreparedStatement checkPs = con.prepareStatement(checkSql);
+            checkPs.setInt(1, id);
+
+            ResultSet rs = checkPs.executeQuery();
+
+            if (rs.next()) {
+
+                System.out.println("\nProduct Found!");
+                System.out.println("Product Name: " + rs.getString("product_name"));
+                String sql = "DELETE FROM products WHERE product_id = ?";
+
+                PreparedStatement ps = con.prepareStatement(sql);
+                ps.setInt(1, id);
+
+                int rows = ps.executeUpdate();
+
+                System.out.println("Affected Rows: " + rows);
+
+                if (rows > 0) {
+                    System.out.println("Product Deleted Successfully!");
                 }
+
+                ps.close();
+
+            } else {
+                System.out.println("Product ID Not Found! Deletion Failed.");
+                System.out.println("Affected Rows: 0");
             }
-            else if (ch == 7) {
-                break;
+
+            rs.close();
+            checkPs.close();
+            System.out.println("\n========== REMAINING PRODUCTS ==========");
+
+            String displaySql = "SELECT * FROM products";
+
+            Statement st = con.createStatement();
+            ResultSet rs2 = st.executeQuery(displaySql);
+
+            System.out.printf("%-5s %-15s %-15s %-10s %-10s%n",
+                    "ID", "Name", "Category", "Price", "Quantity");
+
+            System.out.println("------------------------------------------------------------");
+
+            while (rs2.next()) {
+
+                System.out.printf("%-5d %-15s %-15s %-10.2f %-10d%n",
+                        rs2.getInt("product_id"),
+                        rs2.getString("product_name"),
+                        rs2.getString("category"),
+                        rs2.getDouble("price"),
+                        rs2.getInt("quantity"));
             }
+            rs2.close();
+            st.close();
+            con.close();
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
         }
-        sc.close();
     }
 }

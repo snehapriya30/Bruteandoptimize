@@ -1,38 +1,47 @@
-import java.util.*;
+import java.sql.*;
+import java.util.Scanner;
+
 public class Task3 {
     public static void main(String[] args) {
+
         Scanner sc = new Scanner(System.in);
-        HashSet<String> emails = new HashSet<>();
 
-        while (true) {
-            System.out.println("\n1.Add 2.Search 3.Remove 4.Display 5.Exit");
-            int ch = sc.nextInt();
+        String url = "jdbc:mysql://localhost:3306/student_db";
+        String user = "root";
+        String password = "sneha955";
 
-            if (ch == 1) {
-                System.out.print("Enter email: ");
-                String email = sc.next().toLowerCase();
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            Connection con = DriverManager.getConnection(url, user, password);
 
-                if (emails.add(email))
-                    System.out.println("Added");
-                else
-                    System.out.println("Duplicate Email");
-            }
-            else if (ch >= 2 && ch <= 3) {
-                System.out.print("Enter email: ");
-                String email = sc.next().toLowerCase();
+            System.out.println("Database Connected Successfully!");
+            System.out.print("Enter Student ID to Search: ");
+            int id = sc.nextInt();
+            String sql = "SELECT * FROM students WHERE student_id = ?";
 
-                if (ch == 2)
-                    System.out.println(emails.contains(email) ? "Found" : "Not Found");
-                else
-                    System.out.println(emails.remove(email) ? "Removed" : "Not Found");
+            PreparedStatement ps = con.prepareStatement(sql);
+
+            ps.setInt(1, id);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+
+                System.out.println("\n===== STUDENT DETAILS =====");
+
+                System.out.println("Student ID: " + rs.getInt("student_id"));
+                System.out.println("Student Name: " + rs.getString("student_name"));
+                System.out.println("Email: " + rs.getString("email"));
+                System.out.println("Department: " + rs.getString("department"));
+                System.out.println("Marks: " + rs.getDouble("marks"));
+
+            } else {
+                System.out.println("Student Not Found!");
             }
-            else if (ch == 4) {
-                System.out.println(emails);
-            }
-            else if (ch == 5) {
-                break;
-            }
+            rs.close();
+            ps.close();
+            con.close();
+
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
         }
-        sc.close();
     }
 }
